@@ -11,6 +11,7 @@ import {
 
 import Home from "./views/Home.js";
 import Todos from "./views/Todos.js";
+import Hi from "./views/hi.js";
 
 // Importing store.js runs its module-level setup code — createStore() and
 // the on() calls that register the action handlers. We don't need anything
@@ -26,6 +27,7 @@ createRouter({
   "/todos": Todos,
   "/todos/active": Todos,
   "/todos/completed": Todos,
+  "/hi": Hi,
 });
 
 function App() {

@@ -34,6 +34,14 @@ export function h(tag, attrs = {}, ...children) {
 
 // Create DOM from a vnode. Handles primitives, attributes, events, children.
 function createDom(vnode) {
+  if (Array.isArray(vnode)) {
+    const fragment = document.createDocumentFragment();
+    vnode.forEach((child) => {
+      fragment.appendChild(createDom(child));
+    });
+    return fragment;
+  }
+
   if (typeof vnode === "string" || typeof vnode === "number") {
     return document.createTextNode(String(vnode));
   }

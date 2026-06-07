@@ -150,7 +150,7 @@ const card = h(
   { class: "card" },
   h("h2", { class: "card-title" }, "Title"),
   h("p", { class: "card-body" }, "Description"),
-  h("button", { class: "card-button" }, "Click me")
+  h("button", { class: "card-button" }, "Click me"),
 );
 ```
 
@@ -162,7 +162,7 @@ const items = ["Apple", "Banana", "Orange"];
 const list = h(
   "ul",
   { class: "fruit-list" },
-  ...items.map((item) => h("li", {}, item))
+  ...items.map((item) => h("li", {}, item)),
 );
 ```
 
@@ -181,7 +181,7 @@ const button = h(
       console.log("Mouse over button");
     },
   },
-  "Click Me"
+  "Click Me",
 );
 
 // Common events:
@@ -216,7 +216,7 @@ const link = h(
     target: "_blank",
     rel: "noopener",
   },
-  "Visit Example"
+  "Visit Example",
 );
 
 // Boolean attributes
@@ -233,7 +233,7 @@ const element = h(
     "data-id": "123",
     "data-user": "john",
   },
-  "Content"
+  "Content",
 );
 
 // CSS classes
@@ -242,7 +242,7 @@ const styled = h(
   {
     class: "container bg-blue text-white",
   },
-  "Styled Content"
+  "Styled Content",
 );
 ```
 
@@ -280,7 +280,7 @@ function MyComponent() {
     "div",
     {},
     h("p", {}, `Count: ${state.count}`),
-    h("p", {}, `Todos: ${state.todos.length}`)
+    h("p", {}, `Todos: ${state.todos.length}`),
   );
 }
 ```
@@ -342,15 +342,15 @@ function Counter() {
       {
         onClick: () => setState({ count: count + 1 }),
       },
-      "Increment"
+      "Increment",
     ),
     h(
       "button",
       {
         onClick: () => setState({ count: count - 1 }),
       },
-      "Decrement"
-    )
+      "Decrement",
+    ),
   );
 }
 
@@ -389,7 +389,7 @@ function Navigation() {
     {},
     h("a", { href: "#/" }, "Home"),
     h("a", { href: "#/about" }, "About"),
-    h("a", { href: "#/contact" }, "Contact")
+    h("a", { href: "#/contact" }, "Contact"),
   );
 }
 ```
@@ -403,7 +403,7 @@ function App() {
     "div",
     {},
     Navigation(),
-    View() // Renders the current route's component
+    View(), // Renders the current route's component
   );
 }
 
@@ -429,7 +429,7 @@ function LoginButton() {
         });
       },
     },
-    "Login"
+    "Login",
   );
 }
 ```
@@ -471,7 +471,7 @@ function LoginForm() {
     h("input", {
       onInput: (e) => (username = e.target.value),
     }),
-    h("button", { type: "submit" }, "Login")
+    h("button", { type: "submit" }, "Login"),
   );
 }
 ```
@@ -547,7 +547,7 @@ Creates a virtual DOM node.
 
 Renders a virtual DOM tree into a container.
 
-- **vnode** `object` - Virtual DOM node to render
+- **vnode** `object|array` - Virtual DOM node or fragment array to render
 - **container** `HTMLElement` - DOM container element
 
 #### `Fragment(attrs, ...children)`
@@ -556,7 +556,7 @@ Groups children without a wrapper element.
 
 - **attrs** `object` - Not used (for consistency)
 - **children** `...any` - Child elements
-- **Returns:** `array` - Flattened children array
+- **Returns:** `array` - Flattened children array that `render()` can mount directly
 
 ### State Module (`framework/state.js`)
 
@@ -695,7 +695,7 @@ export function TodoItem(todo) {
       checked: todo.done,
       onChange: () => emit("TOGGLE_TODO", todo.id),
     }),
-    h("span", {}, todo.text)
+    h("span", {}, todo.text),
   );
 }
 
@@ -722,7 +722,7 @@ export function TodoList() {
         }
       },
     }),
-    h("ul", {}, ...todos.map(TodoItem))
+    h("ul", {}, ...todos.map(TodoItem)),
   );
 }
 
@@ -750,7 +750,7 @@ export function Home() {
     "div",
     {},
     h("h1", {}, "Home Page"),
-    h("a", { href: "#/about" }, "About Us")
+    h("a", { href: "#/about" }, "About Us"),
   );
 }
 
@@ -760,7 +760,7 @@ export function About() {
     "div",
     {},
     h("h1", {}, "About Page"),
-    h("a", { href: "#/" }, "Back Home")
+    h("a", { href: "#/" }, "Back Home"),
   );
 }
 

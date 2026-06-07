@@ -4,6 +4,7 @@ let routes = {};
 let currentPath = "/";
 let notFoundHandler = null;
 let listeners = [];
+let routerInitialized = false;
 
 // ─── Setup ───────────────────────────────────────────────────────────────────
 
@@ -15,15 +16,18 @@ export function createRouter(routeMap) {
     notFoundHandler = routeMap["/404"];
   }
 
-  window.addEventListener("hashchange", () => {
-    const newPath = getPathFromHash();
-    // Only do anything if the path actually changed. The browser can fire
-    // hashchange for same-path navigations in some edge cases.
-    if (currentPath !== newPath) {
-      currentPath = newPath;
-      notifyListeners();
-    }
-  });
+  if (!routerInitialized) {
+    window.addEventListener("hashchange", () => {
+      const newPath = getPathFromHash();
+      // Only do anything if the path actually changed. The browser can fire
+      // hashchange for same-path navigations in some edge cases.
+      if (currentPath !== newPath) {
+        currentPath = newPath;
+        notifyListeners();
+      }
+    });
+    routerInitialized = true;
+  }
 
   // Initialize current path and notify listeners once.
   currentPath = getPathFromHash();
