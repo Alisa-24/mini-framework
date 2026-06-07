@@ -1,62 +1,56 @@
-// framework/state.js
-// Global State Management
+// framework/state.js — simple state store
 
+// The actual state object (module-private).
 let state = {};
+
+// Every function registered via subscribe() goes here.
+// They all get called whenever state changes.
 let listeners = [];
 
-/**
- * Initializes the global state store
- * @param {object} initialState - Initial state object
- */
+// Initialize the store.
 export function createStore(initialState) {
-  state = { ...initialState };
+  state = deepClone(initialState);
 }
 
-/**
- * Gets the current state (returns a copy to prevent mutations)
- * @returns {object} Current state
- */
+// Return a deep copy of the current state.
 export function getState() {
-  return { ...state };
+  return deepClone(state);
 }
 
-/**
- * Updates the state and notifies all subscribers
- * @param {object|function} newState - New state object or updater function
- */
-export function setState(newState) {
-  const prevState = { ...state };
+// Merge updates into state and notify subscribers.
+export function setState(update) {
+  const prev = deepClone(state);
 
-  // Support functional updates
-  if (typeof newState === "function") {
-    state = { ...state, ...newState(state) };
+  if (typeof update === "function") {
+    state = { ...state, ...update(state) };
   } else {
-    state = { ...state, ...newState };
+    state = { ...state, ...update };
   }
 
-  // Notify all listeners with prev and current state
-  listeners.forEach((fn) => fn(state, prevState));
+  // Notify subscribers with (next, prev).
+  const next = deepClone(state);
+  listeners.forEach((fn) => fn(next, prev));
 }
 
-/**
- * Subscribes to state changes
- * @param {Function} fn - Callback function called on state updates
- * @returns {Function} Unsubscribe function
- */
+// Subscribe to changes. Returns an unsubscribe function.
 export function subscribe(fn) {
   listeners.push(fn);
-
-  // Return unsubscribe function
   return () => {
-    listeners = listeners.filter((listener) => listener !== fn);
+    listeners = listeners.filter((l) => l !== fn);
   };
 }
 
-/**
- * Resets the state to initial or provided value
- * @param {object} newState - State to reset to
- */
+// Replace the state completely and notify.
 export function resetState(newState = {}) {
-  state = { ...newState };
-  listeners.forEach((fn) => fn(state, {}));
+  const prev = deepClone(state);
+  state = deepClone(newState);
+  listeners.forEach((fn) => fn(deepClone(state), prev));
+}
+
+// Internal: deep clone (uses structuredClone when available).
+function deepClone(value) {
+  if (typeof structuredClone === "function") {
+    return structuredClone(value);
+  }
+  return JSON.parse(JSON.stringify(value));
 }

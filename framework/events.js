@@ -1,70 +1,46 @@
-// framework/events.js
-// Custom Event System (different from addEventListener)
+// framework/events.js — simple pub/sub bus
 
-let events = {};
+// Registry of handlers: { eventName: [fn, ...] }
+let registry = {};
 
-/**
- * Registers an event handler for a custom event
- * @param {string} eventName - Name of the event
- * @param {Function} callback - Handler function
- * @returns {Function} Unsubscribe function
- */
-export function on(eventName, callback) {
-  if (!events[eventName]) {
-    events[eventName] = [];
+// Register a handler for an event. Returns unsubscribe.
+export function on(eventName, handler) {
+  if (!registry[eventName]) {
+    registry[eventName] = [];
   }
+  registry[eventName].push(handler);
 
-  events[eventName].push(callback);
-
-  return () => {
-    off(eventName, callback);
-  };
+  return () => off(eventName, handler);
 }
 
-/**
- * Removes an event handler
- * @param {string} eventName - Name of the event
- * @param {Function} callback - Handler to remove
- */
-export function off(eventName, callback) {
-  if (!events[eventName]) return;
-
-  events[eventName] = events[eventName].filter((fn) => fn !== callback);
+// Remove a handler for an event.
+export function off(eventName, handler) {
+  if (!registry[eventName]) return;
+  registry[eventName] = registry[eventName].filter((fn) => fn !== handler);
 }
 
-/**
- * Emits a custom event with optional payload
- * @param {string} eventName - Name of the event to emit
- * @param {any} payload - Data to pass to handlers
- */
-export function emit(eventName, payload = null) {
-  if (!events[eventName]) return;
+// Emit an event with optional payload.
+export function emit(eventName, payload) {
+  if (!registry[eventName]) return;
 
-  events[eventName].forEach((fn) => fn(payload));
+  const handlers = [...registry[eventName]];
+  handlers.forEach((fn) => fn(payload));
 }
 
-/**
- * Register a one-time event handler
- * @param {string} eventName - Name of the event
- * @param {Function} callback - Handler function
- */
-export function once(eventName, callback) {
+// Register a one-time handler.
+export function once(eventName, handler) {
   const wrapper = (payload) => {
-    callback(payload);
+    handler(payload);
     off(eventName, wrapper);
   };
-
   on(eventName, wrapper);
 }
 
-/**
- * Removes all handlers for an event or all events
- * @param {string} eventName - Optional event name to clear
- */
+// Clear handlers for a specific event or all events.
 export function clearEvents(eventName = null) {
   if (eventName) {
-    events[eventName] = [];
+    delete registry[eventName];
   } else {
-    events = {};
+    registry = {};
   }
 }

@@ -1,97 +1,96 @@
-// framework/core.js
-// DOM Abstraction Layer - Virtual DOM implementation
+// framework/core.js — minimal virtual DOM and delegated events
 
-/**
- * Creates a virtual DOM node
- * @param {string} tag - HTML tag name
- * @param {object} attrs - Element attributes and event handlers
- * @param {...any} children - Child elements (can be vnodes or strings)
- * @returns {object} Virtual DOM node
- */
-export function h(tag, attrs = {}, ...children) {
-  return {
-    tag,
-    attrs,
-    children: children.flat(), // Flatten to handle arrays of children
-  };
+// Event delegation: store handlers in a WeakMap keyed by element.
+const handlerMap = new WeakMap();
+
+// Set of event types already delegated.
+const attachedEventTypes = new Set();
+
+// Ensure one delegated listener exists for the given event type.
+function ensureDelegatedListener(eventType) {
+  if (attachedEventTypes.has(eventType)) return;
+  attachedEventTypes.add(eventType);
+
+  document.addEventListener(
+    eventType,
+    (e) => {
+      let node = e.target;
+      while (node && node !== document) {
+        const handlers = handlerMap.get(node);
+        if (handlers && handlers[eventType]) {
+          handlers[eventType](e);
+        }
+        node = node.parentNode;
+      }
+    },
+    false
+  );
 }
 
-/**
- * Creates a real DOM element from a virtual node
- * @param {object|string} vnode - Virtual DOM node or text
- * @returns {Node} DOM element or text node
- */
+// Create a virtual node: { tag, attrs, children }.
+export function h(tag, attrs = {}, ...children) {
+  return { tag, attrs, children: children.flat() };
+}
+
+// Create DOM from a vnode. Handles primitives, attributes, events, children.
 function createDom(vnode) {
-  // Handle text nodes
   if (typeof vnode === "string" || typeof vnode === "number") {
     return document.createTextNode(String(vnode));
   }
 
-  // Handle null/undefined
-  if (!vnode) {
-    return document.createTextNode("");
-  }
+  if (!vnode || vnode === true) return document.createTextNode("");
 
-  // Create element
   const el = document.createElement(vnode.tag);
+  const eventHandlers = {};
 
-  // Set attributes and event handlers
   for (const [key, value] of Object.entries(vnode.attrs || {})) {
     if (key.startsWith("on") && typeof value === "function") {
-      // Custom event handling
       const eventType = key.slice(2).toLowerCase();
-      el.addEventListener(eventType, value);
-    } else if (key === "className") {
-      // Handle className specially
+      eventHandlers[eventType] = value;
+      ensureDelegatedListener(eventType);
+
+    } else if (key === "className" || key === "class") {
       el.className = value;
-    } else if (key === "class") {
-      el.className = value;
+
     } else if (key === "autofocus" && value) {
-      // Handle autofocus - set it and focus after a tick
       el.setAttribute("autofocus", "");
       setTimeout(() => el.focus(), 0);
+
+    } else if (key === "value" && el.tagName === "INPUT") {
+      el.value = value;
+
+    } else if (key === "checked") {
+      el.checked = !!value;
+
+    } else if (key === "htmlFor" || key === "for") {
+      el.setAttribute("for", value);
+
     } else if (typeof value === "boolean") {
-      // Handle boolean attributes (checked, disabled, etc.)
-      if (value) {
-        el.setAttribute(key, "");
-      }
+      if (value) el.setAttribute(key, "");
+
     } else if (value !== null && value !== undefined && value !== false) {
       el.setAttribute(key, value);
     }
   }
 
-  // Recursively create and append children
-  if (vnode.children) {
-    vnode.children.forEach((child) => {
-      if (child !== null && child !== undefined && child !== false) {
-        el.appendChild(createDom(child));
-      }
-    });
-  }
+  if (Object.keys(eventHandlers).length > 0) handlerMap.set(el, eventHandlers);
+
+  (vnode.children || []).forEach((child) => {
+    if (child !== null && child !== undefined && child !== false) {
+      el.appendChild(createDom(child));
+    }
+  });
 
   return el;
 }
 
-/**
- * Renders a virtual DOM tree into a container
- * @param {object} vnode - Virtual DOM node to render
- * @param {HTMLElement} container - DOM container element
- */
+// Render vnode into container (replace contents).
 export function render(vnode, container) {
-  // Simple render - clears and re-renders everything
-  // In a production framework, this would use diffing
   container.innerHTML = "";
-  if (vnode) {
-    container.appendChild(createDom(vnode));
-  }
+  if (vnode) container.appendChild(createDom(vnode));
 }
 
-/**
- * Fragment helper - groups children without wrapper element
- * @param {object} attrs - Not used but kept for consistency
- * @param {...any} children - Child elements
- * @returns {array} Array of children
- */
+// Fragment: returns children array.
 export function Fragment(attrs, ...children) {
   return children.flat();
 }

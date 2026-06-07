@@ -1,48 +1,48 @@
-import { h, getState, emit } from "../../framework/index.js";
+// app/views/Todos.js
+//
+// The main todo view. Handles the input, the list, and the footer.
+//
+// Filter state is derived from the URL — getCurrentPath() returns
+// "/todos", "/todos/active", or "/todos/completed". We parse the active
+// filter from that so the URL and the UI are always in sync.
+
+import { h, getState, emit, getCurrentPath } from "../../framework/index.js";
 import TodoItem from "../components/TodoItem.js";
 
 export default function Todos() {
-  const { todos, filter } = getState();
-  let inputText = "";
+  const { todos, editingId } = getState();
 
-  // Filter todos based on current filter
-  const filteredTodos = todos.filter((todo) => {
-    if (filter === "active") return !todo.completed;
+  // Read the filter from the URL, not from state.
+  // This is the single source of truth — no separate filter value to drift.
+  const filter = getFilterFromPath(getCurrentPath());
+
+  const visibleTodos = todos.filter((todo) => {
+    if (filter === "active")    return !todo.completed;
     if (filter === "completed") return todo.completed;
-    return true; // "all"
+    return true;
   });
 
-  const activeTodoCount = todos.filter((t) => !t.completed).length;
-  const completedCount = todos.length - activeTodoCount;
-  const allCompleted = todos.length > 0 && activeTodoCount === 0;
+  const activeCount    = todos.filter((t) => !t.completed).length;
+  const completedCount = todos.length - activeCount;
+  const allCompleted   = todos.length > 0 && activeCount === 0;
 
   return h(
     "div",
     {},
+
     h(
       "section",
       { class: "todoapp" },
+
+      // Header
       h(
         "header",
         { class: "header" },
         h("h1", {}, "todos"),
-        h("input", {
-          class: "new-todo",
-          placeholder: "What needs to be done?",
-          autofocus: true,
-          onInput: (e) => {
-            inputText = e.target.value;
-          },
-          onKeydown: (e) => {
-            if (e.key === "Enter" && inputText.trim()) {
-              emit("ADD_TODO", inputText.trim());
-              e.target.value = "";
-              inputText = "";
-            }
-          },
-        })
+        NewTodoInput()
       ),
 
+      // Main list — only rendered when there's something to show
       todos.length > 0 &&
         h(
           "section",
@@ -54,85 +54,91 @@ export default function Todos() {
             checked: allCompleted,
             onChange: () => emit("TOGGLE_ALL", !allCompleted),
           }),
-          h("label", { for: "toggle-all" }),
-
+          h("label", { for: "toggle-all" }, "Mark all as complete"),
           h(
             "ul",
             { class: "todo-list" },
-            ...filteredTodos.map((todo) => TodoItem(todo))
+            ...visibleTodos.map((todo) => TodoItem(todo, editingId))
           )
         ),
 
+      // Footer — only rendered when there's something to show
       todos.length > 0 &&
         h(
           "footer",
           { class: "footer" },
+
           h(
             "span",
             { class: "todo-count" },
-            h("strong", {}, String(activeTodoCount)),
-            ` item${activeTodoCount !== 1 ? "s" : ""} left`
+            h("strong", {}, String(activeCount)),
+            ` item${activeCount !== 1 ? "s" : ""} left`
           ),
 
           h(
             "ul",
             { class: "filters" },
-            h(
-              "li",
-              {},
-              h(
-                "a",
-                {
-                  href: "#/todos",
-                  class: filter === "all" ? "selected" : "",
-                  onClick: () => emit("SET_FILTER", "all"),
-                },
-                "All"
-              )
-            ),
-            h(
-              "li",
-              {},
-              h(
-                "a",
-                {
-                  href: "#/todos/active",
-                  class: filter === "active" ? "selected" : "",
-                  onClick: () => emit("SET_FILTER", "active"),
-                },
-                "Active"
-              )
-            ),
-            h(
-              "li",
-              {},
-              h(
-                "a",
-                {
-                  href: "#/todos/completed",
-                  class: filter === "completed" ? "selected" : "",
-                  onClick: () => emit("SET_FILTER", "completed"),
-                },
-                "Completed"
-              )
-            )
+            FilterLink("All",       "#/todos",           filter === "all"),
+            FilterLink("Active",    "#/todos/active",    filter === "active"),
+            FilterLink("Completed", "#/todos/completed", filter === "completed")
           ),
 
           completedCount > 0 &&
             h(
               "button",
-              {
-                class: "clear-completed",
-                onClick: () => emit("CLEAR_COMPLETED"),
-              },
+              { class: "clear-completed", onClick: () => emit("CLEAR_COMPLETED") },
               "Clear completed"
             )
         )
     ),
+
+    // Info footer — sits below the app card
     h(
-      "div",
-      { class: "back-nav" },
-      h("a", { href: "#/", class: "back-button" }, "← Back to Home")
+      "footer",
+      { class: "info" },
+      h("p", {}, "Double-click to edit a todo"),
+      h("p", {}, "Created with Mini Framework")
     )
   );
+}
+
+// ─── Sub-components ───────────────────────────────────────────────────────────
+
+function NewTodoInput() {
+  // Kept local — no need to put every keypress into state
+  let inputText = "";
+
+  return h("input", {
+    class: "new-todo",
+    placeholder: "What needs to be done?",
+    autofocus: true,
+    onInput: (e) => {
+      inputText = e.target.value;
+    },
+    onKeydown: (e) => {
+      if (e.key === "Enter" && inputText.trim()) {
+        emit("ADD_TODO", inputText.trim());
+        e.target.value = "";
+        inputText = "";
+      }
+    },
+  });
+}
+
+// active prop controls the .selected class — that's what makes the
+// highlighted filter tab work visually
+function FilterLink(label, href, active) {
+  return h(
+    "li",
+    {},
+    h("a", { href, class: active ? "selected" : "" }, label)
+  );
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function getFilterFromPath(path) {
+  if (path === "/todos/active")    return "active";
+  if (path === "/todos/completed") return "completed";
+  return "all"; // covers "/todos" and anything else
 }

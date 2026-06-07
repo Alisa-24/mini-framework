@@ -1,20 +1,26 @@
+// app/main.js — application entry point
+
 import {
   h,
   render,
   subscribe,
   createRouter,
   getCurrentView,
-  on,
+  onRouteChange,
 } from "../framework/index.js";
 
 import Home from "./views/Home.js";
 import Todos from "./views/Todos.js";
 
+// Importing store.js runs its module-level setup code — createStore() and
+// the on() calls that register the action handlers. We don't need anything
+// it exports, just the side effects.
 import "./store.js";
 
 const root = document.getElementById("app");
 
-// Setup router with all todo filter routes
+// Register all routes. The Todos component reads the current path itself
+// to figure out which filter is active — so three routes can share one component.
 createRouter({
   "/": Home,
   "/todos": Todos,
@@ -31,9 +37,14 @@ function rerender() {
   render(App(), root);
 }
 
-// Subscribe to state changes and route changes
+// Re-render whenever state changes.
 subscribe(rerender);
-window.addEventListener("hashchange", rerender);
 
-// Initial render
+// Re-render whenever the route changes. We use onRouteChange() here instead
+// of adding our own hashchange listener — the router already has one, and
+// adding a second one would cause two renders per navigation.
+onRouteChange(rerender);
+
+// The router fires onRouteChange on init (see router.js), so this initial
+// rerender just handles the very first paint before any events have fired.
 rerender();

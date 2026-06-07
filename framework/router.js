@@ -1,77 +1,70 @@
-// framework/router.js
-// Client-side Routing System
+// framework/router.js — small hash-based router
 
 let routes = {};
 let currentPath = "/";
-let notFoundRoute = null;
+let notFoundHandler = null;
 let listeners = [];
 
-/**
- * Extracts the path from the URL hash
- * @returns {string} Current path
- */
-function getPathFromURL() {
-  return location.hash.replace("#", "") || "/";
-}
+// ─── Setup ───────────────────────────────────────────────────────────────────
 
-/**
- * Initializes the router with route configuration
- * @param {object} routeMap - Map of paths to view components
- */
+// Initialize router with a route map.
 export function createRouter(routeMap) {
   routes = { ...routeMap };
 
-  // Set up 404 handler if provided
   if (routeMap["/404"]) {
-    notFoundRoute = routeMap["/404"];
+    notFoundHandler = routeMap["/404"];
   }
 
-  // Listen for hash changes
   window.addEventListener("hashchange", () => {
-    const newPath = getPathFromURL();
+    const newPath = getPathFromHash();
+    // Only do anything if the path actually changed. The browser can fire
+    // hashchange for same-path navigations in some edge cases.
     if (currentPath !== newPath) {
       currentPath = newPath;
-      // Notify all route change listeners
-      listeners.forEach((fn) => fn(currentPath));
+      notifyListeners();
     }
   });
 
-  // Initialize current path
-  currentPath = getPathFromURL();
+  // Initialize current path and notify listeners once.
+  currentPath = getPathFromHash();
+  notifyListeners();
 }
 
-/**
- * Gets the current view component based on the route
- * @returns {Function} View component function
- */
+// ─── Reading current state ────────────────────────────────────────────────────
+
+// Return the view component for the current path.
 export function getCurrentView() {
-  const view = routes[currentPath];
-  return view || notFoundRoute || (() => null);
+  return routes[currentPath] || notFoundHandler || (() => null);
 }
 
-/**
- * Gets the current path
- * @returns {string} Current path
- */
+// Return the current path string.
 export function getCurrentPath() {
   return currentPath;
 }
 
-/**
- * Programmatically navigate to a path
- * @param {string} path - Path to navigate to
- */
+// ─── Navigation ──────────────────────────────────────────────────────────────
+
+// Programmatic navigation (updates location.hash).
 export function navigate(path) {
   location.hash = path;
 }
 
-/**
- * Subscribe to route changes
- * @param {Function} fn - Callback function
- */
+// ─── Subscriptions ───────────────────────────────────────────────────────────
+
+// Subscribe to route changes. Returns unsubscribe.
 export function onRouteChange(fn) {
   listeners.push(fn);
   return () => {
-    listeners = listeners.filter((listener) => listener !== fn);
+    listeners = listeners.filter((l) => l !== fn);
   };
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function getPathFromHash() {
+  return location.hash.replace(/^#/, "") || "/";
+}
+
+function notifyListeners() {
+  listeners.forEach((fn) => fn(currentPath));
 }

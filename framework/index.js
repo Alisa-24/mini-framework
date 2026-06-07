@@ -1,26 +1,14 @@
-// framework/index.js
-// Main entry point - exports all framework features
+// Re-exports everything public. Import from here, not from the individual
+// files — that way if the internal structure changes, apps don't break.
 
-// Core (DOM abstraction & rendering)
+// DOM abstraction and rendering
 export { h, render, Fragment } from "./core.js";
 
 // State management
-export {
-  createStore,
-  getState,
-  setState,
-  subscribe,
-  resetState,
-} from "./state.js";
+export { createStore, getState, setState, subscribe, resetState } from "./state.js";
 
-// Routing
-export {
-  createRouter,
-  getCurrentView,
-  getCurrentPath,
-  navigate,
-  onRouteChange,
-} from "./router.js";
+// Hash-based router
+export { createRouter, getCurrentView, getCurrentPath, navigate, onRouteChange } from "./router.js";
 
-// Event system
+// Custom pub/sub event system
 export { on, off, emit, once, clearEvents } from "./events.js";
