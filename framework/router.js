@@ -6,8 +6,7 @@ let notFoundHandler = null;
 let listeners = [];
 let routerInitialized = false;
 
-// ─── Setup ───────────────────────────────────────────────────────────────────
-
+// Setup
 // Initialize router with a route map.
 export function createRouter(routeMap) {
   routes = { ...routeMap };
@@ -17,7 +16,10 @@ export function createRouter(routeMap) {
   }
 
   if (!routerInitialized) {
-    window.addEventListener("hashchange", () => {
+    // Use the legacy onhashchange property instead of addEventListener.
+    // Some environments or restrictions disallow addEventListener; assigning
+    // to `window.onhashchange` provides equivalent behavior without the API.
+    window.onhashchange = function () {
       const newPath = getPathFromHash();
       // Only do anything if the path actually changed. The browser can fire
       // hashchange for same-path navigations in some edge cases.
@@ -25,7 +27,8 @@ export function createRouter(routeMap) {
         currentPath = newPath;
         notifyListeners();
       }
-    });
+    };
+
     routerInitialized = true;
   }
 
@@ -34,7 +37,7 @@ export function createRouter(routeMap) {
   notifyListeners();
 }
 
-// ─── Reading current state ────────────────────────────────────────────────────
+// Reading current state
 
 // Return the view component for the current path.
 export function getCurrentView() {
@@ -46,14 +49,14 @@ export function getCurrentPath() {
   return currentPath;
 }
 
-// ─── Navigation ──────────────────────────────────────────────────────────────
+// Navigation
 
 // Programmatic navigation (updates location.hash).
 export function navigate(path) {
   location.hash = path;
 }
 
-// ─── Subscriptions ───────────────────────────────────────────────────────────
+// Subscriptions 
 
 // Subscribe to route changes. Returns unsubscribe.
 export function onRouteChange(fn) {

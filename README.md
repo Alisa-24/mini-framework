@@ -1,873 +1,485 @@
-# Mini Framework Documentation
+# Mini Framework
 
-A lightweight JavaScript framework for building modern web applications with virtual DOM, state management, routing, and custom event handling.
+A lightweight JavaScript framework built from scratch. No dependencies, no build step — just ES modules and a browser.
+
+Covers the four pillars: DOM abstraction, state management, hash-based routing, and a custom event system.
+
+---
 
 ## Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
 - [Getting Started](#getting-started)
-- [Core Concepts](#core-concepts)
-  - [DOM Abstraction](#dom-abstraction)
-  - [State Management](#state-management)
-  - [Routing](#routing)
-  - [Event System](#event-system)
+- [DOM Abstraction](#dom-abstraction)
+- [State Management](#state-management)
+- [Routing](#routing)
+- [Event System](#event-system)
 - [API Reference](#api-reference)
-- [Examples](#examples)
 - [Architecture](#architecture)
 
-## Overview
-
-This framework follows the **Inversion of Control** principle - unlike a library where you call its methods, this framework calls your code through a structured lifecycle. It manages the rendering, state updates, and routing, while you focus on building components and business logic.
-
-## Features
-
-### 1. **DOM Abstraction (Virtual DOM)**
-
-The framework uses a virtual DOM approach to efficiently update the UI. Instead of directly manipulating the DOM, you create JavaScript objects representing your desired UI state. The framework handles the actual DOM updates.
-
-### 2. **State Management**
-
-Global state that can be accessed and modified from anywhere in your application. When state changes, all subscribed components automatically re-render.
-
-### 3. **Client-Side Routing**
-
-Hash-based routing that synchronizes your application state with the URL, enabling navigation without page reloads.
-
-### 4. **Custom Event System**
-
-A pub/sub event system separate from DOM events, allowing components to communicate without tight coupling.
+---
 
 ## Getting Started
 
-### Installation
-
-Simply include the framework in your HTML:
-
-```html
-<!DOCTYPE html>
-<html>
-  <head>
-    <title>My App</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="./app/main.js"></script>
-  </body>
-</html>
-```
-
-### Basic Setup
-
-```javascript
-// app/main.js
-import { h, render, createRouter, getCurrentView } from "./framework/index.js";
-
-// Define your routes
-createRouter({
-  "/": HomePage,
-  "/about": AboutPage,
-});
-
-// Root component
-function App() {
-  const View = getCurrentView();
-  return View();
-}
-
-// Initial render
-const root = document.getElementById("app");
-render(App(), root);
-
-// Listen to route changes
-window.addEventListener("hashchange", () => {
-  render(App(), root);
-});
-```
-
-## Core Concepts
-
-### DOM Abstraction
-
-#### How It Works
-
-The framework represents HTML as JavaScript objects (Virtual DOM nodes). When you create an element using `h()`, you're creating a lightweight JavaScript object, not a real DOM element:
-
-```javascript
-// This JavaScript object:
-h('div', { class: 'container' },
-  h('h1', {}, 'Hello World')
-)
-
-// Represents this HTML:
-<div class="container">
-  <h1>Hello World</h1>
-</div>
-
-// And is actually this object:
-{
-  tag: 'div',
-  attrs: { class: 'container' },
-  children: [
-    {
-      tag: 'h1',
-      attrs: {},
-      children: ['Hello World']
-    }
-  ]
-}
-```
-
-The `render()` function converts these objects into real DOM elements and updates the page.
-
-#### Creating Elements
-
-**Basic Element:**
-
-```javascript
-import { h } from "./framework/index.js";
-
-// Create a simple div
-const element = h("div", { class: "my-class" }, "Hello");
-```
-
-**Element with Multiple Attributes:**
-
-```javascript
-const input = h("input", {
-  type: "text",
-  placeholder: "Enter name",
-  id: "name-input",
-  class: "form-input",
-});
-```
-
-**Nested Elements:**
-
-```javascript
-const card = h(
-  "div",
-  { class: "card" },
-  h("h2", { class: "card-title" }, "Title"),
-  h("p", { class: "card-body" }, "Description"),
-  h("button", { class: "card-button" }, "Click me"),
-);
-```
-
-**Elements with Arrays of Children:**
-
-```javascript
-const items = ["Apple", "Banana", "Orange"];
-
-const list = h(
-  "ul",
-  { class: "fruit-list" },
-  ...items.map((item) => h("li", {}, item)),
-);
-```
-
-#### Adding Event Handlers
-
-Event handlers are added using the `on` prefix followed by the event name:
-
-```javascript
-const button = h(
-  "button",
-  {
-    onClick: () => {
-      alert("Button clicked!");
-    },
-    onMouseover: () => {
-      console.log("Mouse over button");
-    },
-  },
-  "Click Me",
-);
-
-// Common events:
-// onClick, onInput, onChange, onSubmit, onFocus, onBlur
-// onKeydown, onKeyup, onMouseover, onMouseout, etc.
-```
-
-**Handling Form Input:**
-
-```javascript
-let username = "";
-
-const input = h("input", {
-  type: "text",
-  onInput: (e) => {
-    username = e.target.value;
-    console.log("Current value:", username);
-  },
-});
-```
-
-#### Adding Attributes
-
-Attributes are added through the second parameter of `h()`:
-
-```javascript
-// HTML attributes
-const link = h(
-  "a",
-  {
-    href: "https://example.com",
-    target: "_blank",
-    rel: "noopener",
-  },
-  "Visit Example",
-);
-
-// Boolean attributes
-const checkbox = h("input", {
-  type: "checkbox",
-  checked: true, // Will be checked
-  disabled: false, // Won't be disabled
-});
-
-// Data attributes
-const element = h(
-  "div",
-  {
-    "data-id": "123",
-    "data-user": "john",
-  },
-  "Content",
-);
-
-// CSS classes
-const styled = h(
-  "div",
-  {
-    class: "container bg-blue text-white",
-  },
-  "Styled Content",
-);
-```
-
-### State Management
-
-#### Why State Management?
-
-State management keeps your data synchronized across different parts of your application. When state changes, all components that depend on it automatically update.
-
-#### Creating a Store
-
-```javascript
-import {
-  createStore,
-  getState,
-  setState,
-  subscribe,
-} from "./framework/index.js";
-
-// Initialize your store
-createStore({
-  user: null,
-  todos: [],
-  count: 0,
-});
-```
-
-#### Reading State
-
-```javascript
-function MyComponent() {
-  const state = getState();
-
-  return h(
-    "div",
-    {},
-    h("p", {}, `Count: ${state.count}`),
-    h("p", {}, `Todos: ${state.todos.length}`),
-  );
-}
-```
-
-#### Updating State
-
-```javascript
-// Simple update
-setState({ count: 5 });
-
-// Merge with existing state
-setState({ user: { name: "John", age: 30 } });
-
-// Functional update
-setState((prevState) => ({
-  count: prevState.count + 1,
-}));
-```
-
-#### Subscribing to Changes
-
-```javascript
-// Subscribe to state changes
-const unsubscribe = subscribe((newState, prevState) => {
-  console.log("State changed!", newState);
-  // Re-render your app
-  render(App(), root);
-});
-
-// Later: unsubscribe
-unsubscribe();
-```
-
-#### Complete Example
-
-```javascript
-import {
-  createStore,
-  getState,
-  setState,
-  subscribe,
-  h,
-  render,
-} from "./framework/index.js";
-
-// Create store
-createStore({ count: 0 });
-
-// Component
-function Counter() {
-  const { count } = getState();
-
-  return h(
-    "div",
-    {},
-    h("h1", {}, `Count: ${count}`),
-    h(
-      "button",
-      {
-        onClick: () => setState({ count: count + 1 }),
-      },
-      "Increment",
-    ),
-    h(
-      "button",
-      {
-        onClick: () => setState({ count: count - 1 }),
-      },
-      "Decrement",
-    ),
-  );
-}
-
-// Render on state changes
-const root = document.getElementById("app");
-subscribe(() => render(Counter(), root));
-render(Counter(), root);
-```
-
-### Routing
-
-#### How Routing Works
-
-The router uses URL hash fragments (e.g., `#/about`) to enable navigation without page reloads. When the hash changes, the router determines which component to render.
-
-#### Setting Up Routes
-
-```javascript
-import { createRouter, getCurrentView } from "./framework/index.js";
-
-// Define route -> component mapping
-createRouter({
-  "/": HomePage,
-  "/about": AboutPage,
-  "/contact": ContactPage,
-  "/404": NotFoundPage, // Optional 404 handler
-});
-```
-
-#### Creating Links
-
-```javascript
-function Navigation() {
-  return h(
-    "nav",
-    {},
-    h("a", { href: "#/" }, "Home"),
-    h("a", { href: "#/about" }, "About"),
-    h("a", { href: "#/contact" }, "Contact"),
-  );
-}
-```
-
-#### Rendering Routes
-
-```javascript
-function App() {
-  const View = getCurrentView();
-  return h(
-    "div",
-    {},
-    Navigation(),
-    View(), // Renders the current route's component
-  );
-}
-
-// Listen for route changes
-window.addEventListener("hashchange", () => {
-  render(App(), root);
-});
-```
-
-#### Programmatic Navigation
-
-```javascript
-import { navigate } from "./framework/index.js";
-
-function LoginButton() {
-  return h(
-    "button",
-    {
-      onClick: () => {
-        // Perform login logic
-        login().then(() => {
-          navigate("/dashboard");
-        });
-      },
-    },
-    "Login",
-  );
-}
-```
-
-### Event System
-
-#### Why a Custom Event System?
-
-While DOM events handle user interactions (clicks, inputs), the custom event system handles application-level events. This decouples components - they don't need to know about each other, just the events they emit and listen for.
-
-#### Difference from addEventListener()
-
-```javascript
-// DOM events (built-in browser events)
-button.addEventListener("click", handleClick);
-
-// Custom events (application events)
-on("USER_LOGGED_IN", handleUserLogin);
-emit("USER_LOGGED_IN", userData);
-```
-
-#### Emitting Events
-
-```javascript
-import { emit } from "./framework/index.js";
-
-function LoginForm() {
-  let username = "";
-
-  return h(
-    "form",
-    {
-      onSubmit: (e) => {
-        e.preventDefault();
-        // Emit custom event
-        emit("USER_LOGIN", { username });
-      },
-    },
-    h("input", {
-      onInput: (e) => (username = e.target.value),
-    }),
-    h("button", { type: "submit" }, "Login"),
-  );
-}
-```
-
-#### Listening to Events
-
-```javascript
-import { on } from "./framework/index.js";
-
-// Listen for events
-on("USER_LOGIN", (userData) => {
-  console.log("User logging in:", userData);
-  // Update state, make API calls, etc.
-});
-
-// With unsubscribe
-const unsubscribe = on("USER_LOGIN", handleLogin);
-// Later...
-unsubscribe();
-```
-
-#### Event-Driven State Updates
-
-```javascript
-import { on, setState, getState } from "./framework/index.js";
-
-// Set up event handlers
-on("ADD_TODO", (text) => {
-  const { todos } = getState();
-  setState({
-    todos: [...todos, { id: Date.now(), text, done: false }],
-  });
-});
-
-on("TOGGLE_TODO", (id) => {
-  const { todos } = getState();
-  setState({
-    todos: todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
-  });
-});
-
-// In components, just emit events
-function TodoInput() {
-  let text = "";
-
-  return h("input", {
-    onKeydown: (e) => {
-      if (e.key === "Enter" && text.trim()) {
-        emit("ADD_TODO", text.trim());
-        e.target.value = "";
-        text = "";
-      }
-    },
-    onInput: (e) => (text = e.target.value),
-  });
-}
-```
-
-## API Reference
-
-### Core Module (`framework/core.js`)
-
-#### `h(tag, attrs, ...children)`
-
-Creates a virtual DOM node.
-
-- **tag** `string` - HTML tag name
-- **attrs** `object` - Element attributes and event handlers
-- **children** `...any` - Child elements (strings, numbers, or vnodes)
-- **Returns:** `object` - Virtual DOM node
-
-#### `render(vnode, container)`
-
-Renders a virtual DOM tree into a container.
-
-- **vnode** `object|array` - Virtual DOM node or fragment array to render
-- **container** `HTMLElement` - DOM container element
-
-#### `Fragment(attrs, ...children)`
-
-Groups children without a wrapper element.
-
-- **attrs** `object` - Not used (for consistency)
-- **children** `...any` - Child elements
-- **Returns:** `array` - Flattened children array that `render()` can mount directly
-
-### State Module (`framework/state.js`)
-
-#### `createStore(initialState)`
-
-Initializes the global state store.
-
-- **initialState** `object` - Initial state
-
-#### `getState()`
-
-Gets a copy of the current state.
-
-- **Returns:** `object` - Current state
-
-#### `setState(newState)`
-
-Updates the state and notifies subscribers.
-
-- **newState** `object|function` - New state or updater function
-
-#### `subscribe(fn)`
-
-Subscribes to state changes.
-
-- **fn** `function(state, prevState)` - Callback function
-- **Returns:** `function` - Unsubscribe function
-
-#### `resetState(newState)`
-
-Resets the state.
-
-- **newState** `object` - State to reset to
-
-### Router Module (`framework/router.js`)
-
-#### `createRouter(routeMap)`
-
-Initializes the router.
-
-- **routeMap** `object` - Map of paths to components
-
-#### `getCurrentView()`
-
-Gets the current view component.
-
-- **Returns:** `function` - View component
-
-#### `getCurrentPath()`
-
-Gets the current path.
-
-- **Returns:** `string` - Current path
-
-#### `navigate(path)`
-
-Programmatically navigates to a path.
-
-- **path** `string` - Path to navigate to
-
-#### `onRouteChange(fn)`
-
-Subscribes to route changes.
-
-- **fn** `function(path)` - Callback function
-- **Returns:** `function` - Unsubscribe function
-
-### Events Module (`framework/events.js`)
-
-#### `on(eventName, callback)`
-
-Registers an event handler.
-
-- **eventName** `string` - Event name
-- **callback** `function` - Handler function
-- **Returns:** `function` - Unsubscribe function
-
-#### `off(eventName, callback)`
-
-Removes an event handler.
-
-- **eventName** `string` - Event name
-- **callback** `function` - Handler to remove
-
-#### `emit(eventName, payload)`
-
-Emits an event.
-
-- **eventName** `string` - Event name
-- **payload** `any` - Data to pass
-
-#### `once(eventName, callback)`
-
-Registers a one-time handler.
-
-- **eventName** `string` - Event name
-- **callback** `function` - Handler function
-
-#### `clearEvents(eventName)`
-
-Clears event handlers.
-
-- **eventName** `string` - Optional specific event
-
-## Examples
-
-### Complete Todo App
-
-```javascript
-// store.js
-import { createStore, getState, setState, on } from "./framework/index.js";
-
-createStore({ todos: [] });
-
-on("ADD_TODO", (text) => {
-  const { todos } = getState();
-  setState({ todos: [...todos, { id: Date.now(), text, done: false }] });
-});
-
-on("TOGGLE_TODO", (id) => {
-  const { todos } = getState();
-  setState({
-    todos: todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
-  });
-});
-
-// components/TodoItem.js
-import { h, emit } from "./framework/index.js";
-
-export function TodoItem(todo) {
-  return h(
-    "li",
-    { class: todo.done ? "done" : "" },
-    h("input", {
-      type: "checkbox",
-      checked: todo.done,
-      onChange: () => emit("TOGGLE_TODO", todo.id),
-    }),
-    h("span", {}, todo.text),
-  );
-}
-
-// views/TodoList.js
-import { h, getState, emit } from "./framework/index.js";
-import { TodoItem } from "../components/TodoItem.js";
-
-export function TodoList() {
-  const { todos } = getState();
-  let input = "";
-
-  return h(
-    "div",
-    {},
-    h("h1", {}, "Todos"),
-    h("input", {
-      placeholder: "What needs to be done?",
-      onInput: (e) => (input = e.target.value),
-      onKeydown: (e) => {
-        if (e.key === "Enter" && input.trim()) {
-          emit("ADD_TODO", input.trim());
-          e.target.value = "";
-          input = "";
-        }
-      },
-    }),
-    h("ul", {}, ...todos.map(TodoItem)),
-  );
-}
-
-// main.js
-import { render, subscribe } from "./framework/index.js";
-import { TodoList } from "./views/TodoList.js";
-import "./store.js";
-
-const root = document.getElementById("app");
-
-function App() {
-  return TodoList();
-}
-
-subscribe(() => render(App(), root));
-render(App(), root);
-```
-
-### Multi-Page App with Routing
-
-```javascript
-// views/Home.js
-export function Home() {
-  return h(
-    "div",
-    {},
-    h("h1", {}, "Home Page"),
-    h("a", { href: "#/about" }, "About Us"),
-  );
-}
-
-// views/About.js
-export function About() {
-  return h(
-    "div",
-    {},
-    h("h1", {}, "About Page"),
-    h("a", { href: "#/" }, "Back Home"),
-  );
-}
-
-// main.js
-import { h, render, createRouter, getCurrentView } from "./framework/index.js";
-import { Home } from "./views/Home.js";
-import { About } from "./views/About.js";
-
-createRouter({
-  "/": Home,
-  "/about": About,
-});
-
-const root = document.getElementById("app");
-
-function App() {
-  const View = getCurrentView();
-  return View();
-}
-
-window.addEventListener("hashchange", () => render(App(), root));
-render(App(), root);
-```
-
-## Architecture
-
-### Why It Works This Way
-
-#### 1. **Virtual DOM for Performance**
-
-Direct DOM manipulation is slow. By creating a JavaScript representation of the UI first, the framework can optimize updates. In this implementation, we use a simple re-render approach, but the structure allows for future optimization with DOM diffing.
-
-#### 2. **Centralized State**
-
-Having a single source of truth (the global state) makes it easier to:
-
-- Debug (all data in one place)
-- Share data between components
-- Maintain consistency
-
-#### 3. **Hash-Based Routing**
-
-Using URL hash fragments (`#/path`) allows:
-
-- Navigation without server requests
-- Browser history integration
-- Easy implementation without server configuration
-
-#### 4. **Event-Driven Architecture**
-
-The custom event system enables:
-
-- Loose coupling between components
-- Easier testing (mock events)
-- Clear separation of concerns
-
-### Data Flow
-
-```
-User Action (click, input, etc.)
-    ↓
-Event Handler / Component Logic
-    ↓
-emit() Custom Event
-    ↓
-Event Listener (in store.js)
-    ↓
-setState() Updates State
-    ↓
-State Change Triggers Subscribers
-    ↓
-render() Re-renders UI
-    ↓
-Updated DOM
-```
-
-### File Structure
+No install. No bundler. Clone the repo and open `index.html` with a local server (VS Code Live Server, `npx serve`, anything works — file:// won't load ES modules).
 
 ```
 mini-framework/
-├── framework/           # Framework source code
-│   ├── core.js         # Virtual DOM & rendering
-│   ├── state.js        # State management
-│   ├── router.js       # Client-side routing
-│   ├── events.js       # Event system
-│   └── index.js        # Main exports
-├── app/                # Your application
-│   ├── main.js         # App entry point
-│   ├── store.js        # State & event handlers
-│   ├── components/     # Reusable components
-│   └── views/          # Page components
-├── index.html          # HTML entry
-└── style.css           # Styles
+├── index.html
+├── style.css
+├── framework/         ← the framework itself, don't edit this
+│   ├── core.js
+│   ├── events.js
+│   ├── router.js
+│   ├── state.js
+│   └── index.js
+└── app/               ← your code goes here
+    ├── main.js
+    ├── store.js
+    ├── views/
+    └── components/
 ```
 
-## Running the TodoMVC Demo
+The minimum wiring in `app/main.js`:
 
-1. Open `index.html` in a browser (or use a local server)
-2. Navigate to `#/todos` to see the TodoMVC implementation
-3. The app demonstrates:
-   - Adding todos
-   - Toggling completion
-   - Editing todos (double-click)
-   - Filtering (All/Active/Completed)
-   - Clearing completed todos
-   - Toggle all todos
+```js
+import { h, render, subscribe, createRouter, getCurrentView, onRouteChange } from "../framework/index.js";
+import "./store.js";
+import Home from "./views/Home.js";
 
-## License
+const root = document.getElementById("app");
 
-MIT - Feel free to use this framework for learning and projects!
+createRouter({ "/": Home });
+
+function App() {
+  return getCurrentView()();
+}
+
+function rerender() {
+  render(App(), root);
+}
+
+subscribe(rerender);    // re-render on state change
+onRouteChange(rerender); // re-render on navigation
+rerender();
+```
+
+> **Note:** use `onRouteChange()` — not `window.addEventListener("hashchange", ...)`. The router already has its own hashchange listener. Adding a second one causes every navigation to render twice.
+
+---
+
+## DOM Abstraction
+
+### How it works
+
+Instead of writing `document.createElement` by hand, you describe what you want as a plain JS object — a virtual node — and the framework turns it into real DOM.
+
+Every virtual node has the same shape:
+
+```js
+{
+  tag: "div",
+  attrs: { class: "box" },
+  children: [ ... ]
+}
+```
+
+You never construct these objects directly. You call `h()`:
+
+```js
+h(tag, attrs, ...children)
+```
+
+### Creating an element
+
+```js
+import { h } from "../framework/index.js";
+
+h("div", { class: "box" }, "Hello world")
+// → <div class="box">Hello world</div>
+```
+
+### Nesting elements
+
+Children are just more `h()` calls passed as arguments:
+
+```js
+h("ul", { class: "list" },
+  h("li", {}, "first"),
+  h("li", {}, "second"),
+  h("li", {}, "third")
+)
+```
+
+For dynamic lists, spread a `.map()`:
+
+```js
+h("ul", {},
+  ...items.map((item) => h("li", { class: "item" }, item.name))
+)
+```
+
+### Adding attributes
+
+Anything in the attrs object that doesn't start with `on` becomes a DOM attribute:
+
+```js
+h("a",     { href: "#/todos", class: "link", id: "nav-link" }, "Todos")
+h("input", { type: "text", placeholder: "Search...", disabled: true })
+h("img",   { src: "./logo.png", alt: "Logo" })
+```
+
+Boolean attributes (`disabled`, `checked`, `readonly`, etc.) work naturally — pass `true` to add them, `false` or omit to leave them off.
+
+### Adding event handlers
+
+Any attribute starting with `on` becomes an event handler. The event name is the part after `on`, lowercased:
+
+```js
+h("button", { onClick: () => console.log("clicked") }, "Click me")
+h("input",  { onInput: (e) => console.log(e.target.value) })
+h("input",  { onKeydown: (e) => { if (e.key === "Enter") submit() } })
+h("li",     { onDblclick: () => startEditing() }, "double-click me")
+```
+
+**How this works under the hood:** the framework does not call `addEventListener` on individual elements. Instead, one listener per event type sits at the `document` level and routes events to the right handler as they bubble up. This means no listener leaks when elements are removed, and no manual cleanup needed.
+
+### Conditional rendering
+
+`null`, `false`, and `undefined` children are silently ignored:
+
+```js
+h("div", {},
+  isLoggedIn && h("span", {}, "Welcome back"),
+  hasError   && h("p",    { class: "error" }, errorMessage)
+)
+```
+
+### Rendering to the DOM
+
+```js
+import { render } from "../framework/index.js";
+
+const root = document.getElementById("app");
+render(h("div", {}, "Hello"), root);
+```
+
+`render()` replaces everything inside `root`. Call it again to update the UI — typically you don't call it directly, you use `subscribe()` to re-render automatically on state changes.
+
+---
+
+## State Management
+
+### Why one global store
+
+Multiple pages need to share data (a todo added on one page should show up on another). Keeping everything in a single store means there's one place to look when something is wrong, and no passing data down through chains of function arguments.
+
+### Setting up the store
+
+Call `createStore()` once with the initial shape of your data. Do this in a dedicated `store.js` file before anything tries to read from it:
+
+```js
+// app/store.js
+import { createStore } from "../framework/index.js";
+
+createStore({
+  todos: [],
+  user: null,
+});
+```
+
+### Reading state
+
+`getState()` always returns a deep clone — you can't accidentally mutate the real store:
+
+```js
+import { getState } from "../framework/index.js";
+
+const { todos, user } = getState();
+```
+
+### Writing state
+
+`setState()` merges your changes in (like `Object.assign`) and notifies all subscribers:
+
+```js
+import { setState } from "../framework/index.js";
+
+// Plain object — merged in
+setState({ user: { name: "Alice" } });
+
+// Function — receives current state, returns changes
+setState((s) => ({ todos: [...s.todos, newTodo] }));
+```
+
+The function form is important when the new value depends on the current value — it avoids stale closure bugs.
+
+### Subscribing to changes
+
+`subscribe()` registers a callback that fires after every `setState()` call. The main use case is triggering a re-render:
+
+```js
+import { subscribe } from "../framework/index.js";
+
+subscribe(() => render(App(), root));
+```
+
+Returns an unsubscribe function if you ever need to stop listening.
+
+---
+
+## Routing
+
+### How it works
+
+The URL hash (the `#/todos` part) is used as the current route. Changing the hash doesn't reload the page, so navigation is instant. The router reads the hash, finds the matching view component, and your app renders it.
+
+### Setting up routes
+
+```js
+import { createRouter } from "../framework/index.js";
+import Home  from "./views/Home.js";
+import About from "./views/About.js";
+import Todos from "./views/Todos.js";
+
+createRouter({
+  "/":      Home,
+  "/about": About,
+  "/todos": Todos,
+  "/404":   NotFound, // optional — catches unknown paths
+});
+```
+
+### Listening for route changes
+
+```js
+import { onRouteChange } from "../framework/index.js";
+
+onRouteChange((newPath) => {
+  render(App(), root);
+});
+```
+
+The router fires this immediately on `createRouter()` so the first render gets the correct view even if the user opens a deep link like `#/todos/active`.
+
+### Rendering the current view
+
+```js
+import { getCurrentView, getCurrentPath } from "../framework/index.js";
+
+function App() {
+  const View = getCurrentView(); // returns the component for the current hash
+  return View();
+}
+```
+
+`getCurrentPath()` gives you the raw path string (e.g. `"/todos/active"`) — useful when a single component handles multiple routes and needs to know which one it's on:
+
+```js
+function Todos() {
+  const path = getCurrentPath();
+  const filter = path === "/todos/active"    ? "active"
+               : path === "/todos/completed" ? "completed"
+               : "all";
+  // ...
+}
+```
+
+### Navigation links
+
+Just use normal anchor tags with hash hrefs:
+
+```js
+h("a", { href: "#/about" }, "About")
+h("a", { href: "#/todos" }, "Todos")
+```
+
+### Programmatic navigation
+
+```js
+import { navigate } from "../framework/index.js";
+
+navigate("/todos"); // same as setting location.hash = "/todos"
+```
+
+---
+
+## Event System
+
+### What it is
+
+A pub/sub message bus for application-level events. It has nothing to do with DOM events — it's an in-memory system where any part of the app can broadcast a message and any other part can listen for it.
+
+### Why it's different from addEventListener
+
+```js
+// addEventListener — wired to a specific DOM element, fires on browser events
+button.addEventListener("click", handleClick);
+
+// on/emit — wired to nothing, fires when your code calls emit()
+on("TODO_ADDED", handleNewTodo);
+emit("TODO_ADDED", { text: "Buy milk" });
+```
+
+`addEventListener` requires a DOM node and only handles events the browser knows about. `on/emit` works between any two pieces of code with no DOM involved.
+
+### Emitting an event
+
+```js
+import { emit } from "../framework/index.js";
+
+emit("ADD_TODO", "Buy milk");
+emit("USER_LOGOUT");
+emit("SET_FILTER", "active");
+```
+
+The second argument is the payload — whatever data the listeners should receive. It can be anything: a string, number, object, or omitted entirely.
+
+### Listening for an event
+
+```js
+import { on } from "../framework/index.js";
+
+on("ADD_TODO", (text) => {
+  const { todos } = getState();
+  setState({ todos: [...todos, { id: Date.now(), text, completed: false }] });
+});
+```
+
+Returns an unsubscribe function:
+
+```js
+const stop = on("ADD_TODO", handler);
+stop(); // removes this handler
+```
+
+### One-time listeners
+
+```js
+import { once } from "../framework/index.js";
+
+once("APP_READY", () => {
+  console.log("fires once, then removes itself");
+});
+```
+
+### Typical pattern — actions through the bus
+
+Components emit named actions. The store listens and updates state. The component doesn't import the store and the store doesn't import the component:
+
+```js
+// In a component:
+h("button", { onClick: () => emit("REMOVE_TODO", todo.id) }, "Delete")
+
+// In store.js:
+on("REMOVE_TODO", (id) => {
+  const { todos } = getState();
+  setState({ todos: todos.filter((t) => t.id !== id) });
+});
+```
+
+---
+
+## API Reference
+
+### `h(tag, attrs, ...children)`
+Creates a virtual DOM node. `attrs` is a plain object — keys starting with `on` become event handlers, everything else becomes an attribute. Children can be vnodes, strings, numbers, arrays (flattened automatically), `null`, or `false` (ignored).
+
+### `render(vnode, container)`
+Renders a virtual node tree into a DOM element, replacing its current contents.
+
+### `Fragment(attrs, ...children)`
+Returns children as a flat array without wrapping them in an element. Useful when a component needs to return multiple top-level nodes.
+
+---
+
+### `createStore(initialState)`
+Initialises the global store. Call once at startup.
+
+### `getState()`
+Returns a deep clone of the current state.
+
+### `setState(update)`
+Merges `update` into the current state and notifies all subscribers. Accepts a plain object or a function `(currentState) => changes`.
+
+### `subscribe(fn)`
+Registers a callback that fires after every `setState()`. Returns an unsubscribe function. `fn` receives `(newState, prevState)`.
+
+### `resetState(newState)`
+Replaces the entire state (no merge) and notifies subscribers. Useful for testing or resetting on logout.
+
+---
+
+### `createRouter(routeMap)`
+Registers routes and sets up the hashchange listener. `routeMap` is `{ "/path": ComponentFn }`. Register `/404` to handle unknown paths.
+
+### `getCurrentView()`
+Returns the component function for the current URL hash. Falls back to `/404` handler, then a no-op.
+
+### `getCurrentPath()`
+Returns the current path string, e.g. `"/todos/active"`.
+
+### `navigate(path)`
+Navigates programmatically by setting `location.hash`.
+
+### `onRouteChange(fn)`
+Registers a callback that fires whenever the route changes. Also fires once immediately on `createRouter()` so the initial render gets the right view. Returns an unsubscribe function.
+
+---
+
+### `on(eventName, handler)`
+Registers a handler for a named event. Returns an unsubscribe function.
+
+### `off(eventName, handler)`
+Removes a specific handler from an event.
+
+### `emit(eventName, payload)`
+Fires all handlers registered for `eventName`, passing them `payload`.
+
+### `once(eventName, handler)`
+Like `on()` but the handler removes itself after firing once.
+
+### `clearEvents(eventName?)`
+Removes all handlers for one event, or all events if no name is given.
+
+---
+
+## Architecture
+
+### Data flow
+
+```
+User interaction
+      │
+      ▼
+DOM event (click, keydown, etc.)
+      │  handled by event delegation in core.js
+      ▼
+emit("ACTION", payload)
+      │  custom event bus in events.js
+      ▼
+on("ACTION", handler) in store.js
+      │
+      ▼
+setState({ ... })
+      │  merges new values, notifies subscribers
+      ▼
+subscribe(rerender) fires
+      │
+      ▼
+render(App(), root)
+      │  rebuilds virtual DOM, replaces real DOM
+      ▼
+Updated UI
+```
+
+### Why hash routing
+
+Hash changes don't trigger a server request. That means the framework works with any static file host — no server config, no catch-all routes needed. The tradeoff is `/` vs `/#/` in the URL, which is acceptable for a client-side-only app.
+
+### Why full re-render instead of diffing
+
+A proper virtual DOM diff (like React's reconciler) is hundreds of lines of complex code. For the scale this framework targets, wiping and rebuilding the DOM on each state change is fast enough and dramatically simpler to reason about. The real cost is losing input focus and scroll position — which the framework works around by keeping input values in local variables rather than state.
+
+### Why a custom event bus alongside DOM events
+
+DOM events handle *what the user did*. The event bus handles *what the app should do about it*. Keeping them separate means components don't need to import each other — a deeply nested button can say `emit("DELETE_ACCOUNT")` and the top-level store handles it, no prop drilling required.

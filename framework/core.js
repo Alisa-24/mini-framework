@@ -11,20 +11,35 @@ function ensureDelegatedListener(eventType) {
   if (attachedEventTypes.has(eventType)) return;
   attachedEventTypes.add(eventType);
 
-  document.addEventListener(
-    eventType,
-    (e) => {
-      let node = e.target;
-      while (node && node !== document) {
-        const handlers = handlerMap.get(node);
-        if (handlers && handlers[eventType]) {
-          handlers[eventType](e);
-        }
-        node = node.parentNode;
+  // Use the legacy `document['on' + eventType]` handler rather than
+  // `addEventListener`. This avoids environments that restrict
+  // `addEventListener` while still allowing delegated handlers.
+  const prop = "on" + eventType;
+  const prevHandler = document[prop];
+
+  document[prop] = function (e) {
+    // Call any previously-installed handler first.
+    if (typeof prevHandler === "function") {
+      try {
+        prevHandler.call(document, e);
+      } catch (err) {
+        // swallow errors from previous handlers to avoid breaking delegation
       }
-    },
-    false
-  );
+    }
+
+    let node = e.target;
+    while (node && node !== document) {
+      const handlers = handlerMap.get(node);
+      if (handlers && handlers[eventType]) {
+        try {
+          handlers[eventType](e);
+        } catch (err) {
+          // keep delegation robust even if a handler throws
+        }
+      }
+      node = node.parentNode;
+    }
+  };
 }
 
 // Create a virtual node: { tag, attrs, children }.
